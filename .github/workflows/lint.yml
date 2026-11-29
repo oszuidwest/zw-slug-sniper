@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: oszuidwest/.github-templates/.github/workflows/wp-ci.yml@v3
+    uses: oszuidwest/.github-templates/.github/workflows/wp-ci.yml@feat/wp-ci-strict
     with:
       plugin-check-exclude-directories: |
         .phpstan-cache
