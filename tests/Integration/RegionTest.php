@@ -17,6 +17,7 @@ final class RegionTest extends OpenAiTestCase
     public function set_up(): void
     {
         parent::set_up();
+        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
         $this->roosendaal = self::factory()->term->create(['taxonomy' => 'regio', 'name' => 'Roosendaal']);
         $this->putte      = self::factory()->term->create(['taxonomy' => 'regio', 'name' => 'Putte']);
     }
@@ -30,7 +31,6 @@ final class RegionTest extends OpenAiTestCase
 
     private function restPublish(int $id, ?array $regions): \WP_REST_Response
     {
-        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
         $request = new \WP_REST_Request('POST', '/wp/v2/posts/' . $id);
         $request->set_param('status', 'publish');
         if ($regions !== null) {
@@ -48,7 +48,6 @@ final class RegionTest extends OpenAiTestCase
 
     public function test_regions_of_an_earlier_rest_save_in_the_same_request_are_not_reused(): void
     {
-        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
         $request = new \WP_REST_Request('POST', '/batch/v1');
         $request->set_body_params(['requests' => [
             ['path' => '/wp/v2/posts', 'body' => ['title' => 'Concept', 'status' => 'draft', 'regio' => [$this->putte]]],
@@ -63,7 +62,6 @@ final class RegionTest extends OpenAiTestCase
     public function test_post_saved_by_a_hook_during_a_rest_save_does_not_get_its_regions(): void
     {
         $this->answers('garagebrand-putte-roosendaal', 'ander-bericht-putte-roosendaal');
-        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
         $hook = static function (int $id, \WP_Post $post): void {
             if ($post->post_title === 'Brand in een garage') {
                 wp_insert_post(['post_title' => 'Ander bericht', 'post_content' => 'Tekst', 'post_status' => 'publish']);

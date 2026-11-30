@@ -19,7 +19,7 @@ final class Generator
     public const MAX_LENGTH = 50;
 
     /** Used when a provider offers it; otherwise WordPress picks a text model. Fast, and no reasoning by default. */
-    public const MODEL = 'gpt-5.4-mini';
+    private const MODEL = 'gpt-5.4-mini';
 
     /** Publishing waits for the answer, so keep this short. */
     private const TIMEOUT = 8.0;

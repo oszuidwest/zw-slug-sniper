@@ -28,13 +28,23 @@ final class Shortener
     public static function filter(array $data, array $postarr): array
     {
         $postId = (int) ($postarr['ID'] ?? 0);
-        if (!self::applies($data, $postarr, $postId)) {
+
+        // Only a post that never had a slug. Published and scheduled posts always have one, and so has a draft
+        // whose slug the editor typed or that was public before.
+        if (
+            !in_array($data['post_status'], self::LIVE, true)
+            || (string) ($postarr['post_name'] ?? '') !== ''
+            || ($postId !== 0 && get_post($postId)?->post_name !== '')
+            || !is_post_type_viewable((string) $data['post_type'])
+            || !wp_supports_ai()
+        ) {
             return $data;
         }
 
-        $title    = (string) wp_unslash((string) $data['post_title']);
-        $excerpt  = (string) wp_unslash((string) $data['post_excerpt']);
-        $summary  = wp_strip_all_tags($excerpt !== '' ? $excerpt : strip_shortcodes((string) wp_unslash((string) $data['post_content'])), true);
+        $input    = wp_unslash($data);
+        $title    = (string) $input['post_title'];
+        $excerpt  = (string) $input['post_excerpt'];
+        $summary  = wp_strip_all_tags($excerpt !== '' ? $excerpt : strip_shortcodes((string) $input['post_content']), true);
         $region   = Region::forPost($postId, $postarr);
         $rejected = [];
 
@@ -62,21 +72,5 @@ final class Shortener
         // The model works. Without a usable slug the post keeps the title slug WordPress made, rather than -2 on the short one.
         Health::recordSuccess();
         return $data;
-    }
-
-    /**
-     * @param array<string, mixed> $data    Slashed post data about to be saved.
-     * @param array<string, mixed> $postarr Slashed input, merged with the saved post on updates.
-     * @param int                  $postId  Post ID, 0 for a new post.
-     */
-    private static function applies(array $data, array $postarr, int $postId): bool
-    {
-        // Only a post that never had a slug. Published and scheduled posts always have one, and so has a draft
-        // whose slug the editor typed or that was public before.
-        return in_array($data['post_status'], self::LIVE, true)
-            && (string) ($postarr['post_name'] ?? '') === ''
-            && ($postId === 0 || get_post($postId)?->post_name === '')
-            && is_post_type_viewable((string) $data['post_type'])
-            && wp_supports_ai();
     }
 }
