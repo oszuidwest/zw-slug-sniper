@@ -51,7 +51,7 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
         if ($reply instanceof \Throwable) {
             throw $reply;
         }
-        return is_string($reply) ? self::text($reply) : $reply;
+        return is_string($reply) ? self::json(200, ['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $reply]]]]]) : $reply;
     }
 
     /**
@@ -60,11 +60,6 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
     protected function answers(string|array|\WP_Error|\Throwable ...$replies): void
     {
         $this->replies = array_values($replies);
-    }
-
-    protected static function text(string $text): array
-    {
-        return self::json(200, ['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $text]]]]]);
     }
 
     protected function prompt(int $index = 0): string

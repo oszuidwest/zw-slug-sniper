@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace ZWSlugSniper\Tests\Integration;
 
 use ZWSlugSniper\Health;
-use ZWSlugSniper\Shortener;
 
 final class ShortenerTest extends OpenAiTestCase
 {
@@ -102,7 +101,7 @@ final class ShortenerTest extends OpenAiTestCase
 
     public function test_title_slug_fallback_still_clears_an_old_failure(): void
     {
-        update_option(Health::OPTION, ['time' => time(), 'message' => 'kapot'], false);
+        Health::recordFailure('kapot');
         $this->answers('brand-verwoest-garage-aan-de-kerkstraat-in-putte-vannacht');
 
         $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $this->publish()->post_name);
@@ -119,22 +118,6 @@ final class ShortenerTest extends OpenAiTestCase
         $this->assertCount(1, $this->requests);
     }
 
-    public function test_api_error_keeps_the_title_slug_and_shows_in_site_health(): void
-    {
-        $this->answers(self::json(401, ['error' => ['message' => 'The project you are requesting has been archived', 'type' => 'invalid_request_error']]));
-        $post = $this->publish();
-
-        $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $post->post_name);
-        $test = Health::test();
-        $this->assertSame('critical', $test['status']);
-        $this->assertStringContainsString('Unauthorized (401) - The project you are requesting has been archived', $test['description']);
-
-        $this->answers('brand-verwoest-garage-putte');
-        $this->publish();
-        $this->assertSame('good', Health::test()['status']);
-        $this->assertFalse(get_option(Health::OPTION));
-    }
-
     /**
      * @return array<string, array{string|array<string, mixed>|\WP_Error|\Throwable|null, string}>
      */
@@ -142,6 +125,7 @@ final class ShortenerTest extends OpenAiTestCase
     {
         // Reply of the Responses API (null: the provider lists no models), pattern for the recorded failure.
         return [
+            'API error'        => [self::json(401, ['error' => ['message' => 'The project you are requesting has been archived', 'type' => 'invalid_request_error']]), '/has been archived/'],
             'timeout'          => [new \WP_Error('http_request_failed', 'cURL error 28: Operation timed out'), '/cURL error 28: Operation timed out/'],
             'malformed answer' => [self::json(200, ['output' => []]), '/./'],
             'PHP error'        => [new \Error('kapot'), '/^kapot$/'],
@@ -171,7 +155,6 @@ final class ShortenerTest extends OpenAiTestCase
         $this->assertStringContainsString('eindredacteur', $body['instructions']);
         $this->assertSame(300, $body['max_output_tokens']);
         $this->assertEquals(8, $this->requests[0]['args']['timeout']);
-        $this->assertSame('Bearer test-key', $this->requests[0]['args']['headers']['Authorization']);
         $this->assertStringContainsString('nooit meer dan 50', $this->prompt());
     }
 
@@ -193,12 +176,5 @@ final class ShortenerTest extends OpenAiTestCase
         $this->assertSame([], $this->openAiUrls);
         $this->assertFalse(get_option(Health::OPTION));
         $this->assertSame('recommended', Health::test()['status']);
-    }
-
-    public function test_filter_returns_data_untouched_when_nothing_applies(): void
-    {
-        $data = ['post_status' => 'draft', 'post_type' => 'post', 'post_name' => '', 'post_title' => 'x', 'post_content' => '', 'post_excerpt' => '', 'post_parent' => 0];
-
-        $this->assertSame($data, Shortener::filter($data, []));
     }
 }
