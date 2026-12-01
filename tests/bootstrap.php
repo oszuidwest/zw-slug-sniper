@@ -23,8 +23,9 @@ tests_add_filter('muplugins_loaded', static function (): void {
 tests_add_filter('pre_option_connectors_ai_openai_api_key', static fn (): string => 'test-key');
 
 // The theme registers the region taxonomy on init, before the plugin looks for it.
+// No rest_base (core's default), so the REST tests exercise the taxonomy-name fallback.
 tests_add_filter('init', static function (): void {
-    register_taxonomy('regio', ['post'], ['hierarchical' => true, 'show_in_rest' => true, 'rest_base' => 'regio']);
+    register_taxonomy('regio', ['post'], ['hierarchical' => true, 'show_in_rest' => true]);
 });
 
 require $zw_slug_sniper_tests_dir . '/includes/bootstrap.php';
