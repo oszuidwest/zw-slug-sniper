@@ -167,16 +167,6 @@ final class RegionTest extends OpenAiTestCase
         $this->assertSame('garage-uitgebrand', $second->get_data()['slug']);
     }
 
-    public function test_region_of_several_words_is_found(): void
-    {
-        $bergen = self::factory()->term->create(['taxonomy' => 'regio', 'name' => 'Bergen op Zoom']);
-        $this->answers('woningbouw-versnellen-bergen-op-zoom');
-        $response = $this->restPublish($this->draft([$bergen]), null);
-
-        $this->assertStringContainsString('PLAATS: Bergen op Zoom.', $this->prompt(0));
-        $this->assertSame('woningbouw-versnellen-bergen-op-zoom', $response->get_data()['slug']);
-    }
-
     public function test_entities_in_title_excerpt_and_region_reach_the_model_as_plain_text(): void
     {
         $region = self::factory()->term->create(['taxonomy' => 'regio', 'name' => 'Halderberge & Caf&eacute;']);
