@@ -14,14 +14,11 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
     /** @var list<array{args: array<string, mixed>, body: array<string, mixed>}> Requests to the Responses API. */
     protected array $requests = [];
 
-    /** @var list<string> Every OpenAI URL that was called, the model list included. */
+    /** @var list<string> Every OpenAI URL that was called. */
     protected array $openAiUrls = [];
 
     /** @var list<string|array<string, mixed>|\WP_Error|\Throwable> Replies of the Responses API in order, the last one repeats. A string is the answer text. */
     protected array $replies = [];
-
-    /** @var list<string> Models the provider lists. */
-    protected array $models = ['gpt-5.4-mini', 'gpt-4.1'];
 
     public function set_up(): void
     {
@@ -37,14 +34,12 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
      */
     public function interceptOpenAi($pre, array $args, string $url)
     {
-        if (str_starts_with($url, 'https://api.openai.com/')) {
-            $this->openAiUrls[] = $url;
-        }
-        if ($url === 'https://api.openai.com/v1/models') {
-            return self::json(200, ['data' => array_map(static fn (string $id): array => ['id' => $id], $this->models)]);
-        }
-        if ($url !== 'https://api.openai.com/v1/responses') {
+        if (!str_starts_with($url, 'https://api.openai.com/')) {
             return $pre;
+        }
+        $this->openAiUrls[] = $url;
+        if ($url !== 'https://api.openai.com/v1/responses') {
+            return new \WP_Error('http_request_failed', "Unexpected request to {$url}");
         }
         $this->requests[] = ['args' => $args, 'body' => (array) json_decode((string) $args['body'], true)];
         $reply = count($this->replies) > 1 ? array_shift($this->replies) : $this->replies[0];

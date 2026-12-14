@@ -9,16 +9,17 @@ declare(strict_types=1);
 
 namespace ZWSlugSniper;
 
+use WordPress\AiClient\AiClient;
 use WordPress\AiClient\Providers\Http\DTO\RequestOptions;
 
 /**
- * Uses the AI provider set up under Settings → Connectors.
+ * Uses the OpenAI provider with the key set up under Settings → Connectors.
  */
 final class Generator
 {
     public const MAX_LENGTH = 50;
 
-    /** Used when a provider offers it; otherwise WordPress picks a text model. Fast, and no reasoning by default. */
+    /** Fast, and no reasoning by default. Asked for by name, so WordPress skips fetching the provider's model list. */
     private const MODEL = 'gpt-5.4-mini';
 
     /** Publishing waits for the answer, so keep this short. */
@@ -61,13 +62,14 @@ Antwoord alleen met de slug.';
             : "PLAATS: zet de plaats uit de titel of samenvatting in de slug, bij voorkeur aan het eind.\n";
         $retry = $rejected === [] ? '' : "\nDeze slugs kun je niet gebruiken:\n- " . implode("\n- ", $rejected) . "\n";
 
-        // Anything thrown here would break the save. The builder only turns its own exceptions into a WP_Error, not PHP errors.
+        // Anything thrown here would break the save. The builder turns its own errors into a WP_Error, but the model lookup
+        // throws when the OpenAI provider is missing.
         try {
             // Titles, excerpts and term names are saved with HTML entities such as &amp;; the model gets plain text.
             $answer = wp_ai_client_prompt(html_entity_decode(sprintf(self::PROMPT, $title, $summary, $place, self::MAX_LENGTH, $retry), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
                 ->using_system_instruction(self::SYSTEM)
                 ->using_max_tokens(300)
-                ->using_model_preference(self::MODEL)
+                ->using_model(AiClient::defaultRegistry()->getProviderModel('openai', self::MODEL))
                 ->using_request_options(RequestOptions::fromArray([RequestOptions::KEY_TIMEOUT => self::TIMEOUT]))
                 ->generate_text();
         } catch (\Throwable $e) {
