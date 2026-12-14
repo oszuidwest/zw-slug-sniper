@@ -55,5 +55,5 @@
         </properties>
     </rule>
 
-    <config name="minimum_wp_version" value="7.1"/>
+    <config name="minimum_wp_version" value="7.2"/>
 </ruleset>
