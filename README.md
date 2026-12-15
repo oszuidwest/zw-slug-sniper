@@ -32,7 +32,7 @@ When the provider gives an error or no answer in time, the post keeps the title 
 
 ## Requirements
 
-- WordPress 7.1 or higher
+- WordPress 7.2 or higher
 - PHP 8.4 or higher
 - An AI provider for text under Settings → Connectors, for example the OpenAI provider plugin with a key
 
@@ -51,7 +51,7 @@ composer install
 composer quality   # PHPCS and PHPStan
 
 npm ci
-npm run env:start  # WordPress 7.1.5 with the OpenAI provider in wp-env
+npm run env:start  # WordPress 7.2 with the OpenAI provider in wp-env
 npm run env:composer
 npm run test:php   # Integration tests
 npm run pot        # Regenerate languages/zw-slug-sniper.pot
