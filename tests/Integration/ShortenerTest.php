@@ -163,10 +163,10 @@ final class ShortenerTest extends OpenAiTestCase
     public function test_request_names_the_model_and_has_a_short_timeout(): void
     {
         $this->publish();
-        $body = $this->requests[0]['body'];
-
-        $this->assertSame('gpt-5.4-mini', $body['model']);
         $this->assertSame(['https://api.openai.com/v1/responses'], $this->openAiUrls);
+
+        $body = $this->requests[0]['body'];
+        $this->assertSame('gpt-5.4-mini', $body['model']);
         $this->assertStringContainsString('eindredacteur', $body['instructions']);
         $this->assertSame(300, $body['max_output_tokens']);
         $this->assertEquals(8, $this->requests[0]['args']['timeout']);
