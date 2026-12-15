@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace ZWSlugSniper\Tests\Integration;
 
+use WordPress\AiClient\AiClient;
+use WordPress\AiClient\Providers\ProviderRegistry;
 use ZWSlugSniper\Health;
 
 final class ShortenerTest extends OpenAiTestCase
@@ -118,7 +120,7 @@ final class ShortenerTest extends OpenAiTestCase
     }
 
     /**
-     * @return array<string, array{string|array<string, mixed>|\WP_Error|\Throwable, string}>
+     * @return array<string, array{string|array<string, mixed>|\WP_Error, string}>
      */
     public static function failures(): array
     {
@@ -127,7 +129,6 @@ final class ShortenerTest extends OpenAiTestCase
             'API error'        => [self::json(401, ['error' => ['message' => 'The project you are requesting has been archived', 'type' => 'invalid_request_error']]), '/has been archived/'],
             'timeout'          => [new \WP_Error('http_request_failed', 'cURL error 28: Operation timed out'), '/cURL error 28: Operation timed out/'],
             'malformed answer' => [self::json(200, ['output' => []]), '/./'],
-            'PHP error'        => [new \Error('kapot'), '/^kapot$/'],
             'no usable slug'   => ['  "---"  ', '/^Het AI-model gaf geen bruikbare slug\.$/'],
         ];
     }
@@ -135,13 +136,28 @@ final class ShortenerTest extends OpenAiTestCase
     /**
      * @dataProvider failures
      */
-    public function test_failure_keeps_the_title_slug_and_is_recorded(string|array|\WP_Error|\Throwable $reply, string $pattern): void
+    public function test_failure_keeps_the_title_slug_and_is_recorded(string|array|\WP_Error $reply, string $pattern): void
     {
         $this->answers($reply);
         $post = $this->publish();
 
         $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $post->post_name);
         $this->assertMatchesRegularExpression($pattern, get_option(Health::OPTION)['message']);
+    }
+
+    public function test_missing_openai_provider_keeps_the_title_slug_and_is_recorded(): void
+    {
+        $registry = new \ReflectionProperty(AiClient::class, 'defaultRegistry');
+        $openAi   = $registry->getValue();
+        $registry->setValue(null, new ProviderRegistry());
+        try {
+            $post = $this->publish();
+        } finally {
+            $registry->setValue(null, $openAi);
+        }
+
+        $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $post->post_name);
+        $this->assertMatchesRegularExpression('/Provider not registered: openai/', get_option(Health::OPTION)['message']);
     }
 
     public function test_request_names_the_model_and_has_a_short_timeout(): void

@@ -17,7 +17,7 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
     /** @var list<string> Every OpenAI URL that was called. */
     protected array $openAiUrls = [];
 
-    /** @var list<string|array<string, mixed>|\WP_Error|\Throwable> Replies of the Responses API in order, the last one repeats. A string is the answer text. */
+    /** @var list<string|array<string, mixed>|\WP_Error> Replies of the Responses API in order, the last one repeats. A string is the answer text. */
     protected array $replies = [];
 
     public function set_up(): void
@@ -43,16 +43,13 @@ abstract class OpenAiTestCase extends \WP_UnitTestCase
         }
         $this->requests[] = ['args' => $args, 'body' => (array) json_decode((string) $args['body'], true)];
         $reply = count($this->replies) > 1 ? array_shift($this->replies) : $this->replies[0];
-        if ($reply instanceof \Throwable) {
-            throw $reply;
-        }
         return is_string($reply) ? self::json(200, ['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $reply]]]]]) : $reply;
     }
 
     /**
-     * @param string|array<string, mixed>|\WP_Error|\Throwable ...$replies
+     * @param string|array<string, mixed>|\WP_Error ...$replies
      */
-    protected function answers(string|array|\WP_Error|\Throwable ...$replies): void
+    protected function answers(string|array|\WP_Error ...$replies): void
     {
         $this->replies = array_values($replies);
     }
