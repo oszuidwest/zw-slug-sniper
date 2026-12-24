@@ -3,7 +3,7 @@
  * Plugin Name:       ZuidWest Slug Sniper
  * Plugin URI:        https://github.com/oszuidwest/zw-slug-sniper
  * Description:       Gives new posts a short, readable slug made by AI when they are first published or scheduled.
- * Version:           0.0.1
+ * Version:           0.0.2
  * Requires at least: 7.2
  * Requires PHP:      8.4
  * Author:            Streekomroep ZuidWest
