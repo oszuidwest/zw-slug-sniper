@@ -6,7 +6,7 @@ It replaces the `slug-inkorter-mu.php` mu-plugin on zuidwestupdate.nl.
 
 ## How it works
 
-When a post is published or scheduled for the first time, the plugin sends the title, the excerpt and the region to the AI provider set up in WordPress. Without an excerpt it sends the text. It uses the WordPress AI Client and asks for `gpt-5.4-mini`. If the provider does not have that model, WordPress picks another text model.
+When a post is published or scheduled for the first time, the plugin sends the title, the excerpt and the region to OpenAI. Without an excerpt it sends the text. It uses the WordPress AI Client and asks for `gpt-5.4-mini` by name, so WordPress does not fetch the provider's model list first.
 
 The answer becomes the slug when it has at most 50 characters, is not taken yet and contains the region, if there is one. If not, the plugin asks once more and tells the model why. A second answer without the region is fine. If the second answer is too long or taken as well, the post keeps the slug WordPress made from the title. The plugin never adds `-2` to a short slug.
 
@@ -26,7 +26,7 @@ In the classic editor a primary region picked in the same save counts too. The b
 
 ## Timing and errors
 
-The answer gets 8 seconds. Without a persistent object cache, WordPress first fetches the provider's model list on every publish. That can take up to 5 seconds more. When the first answer is not used, the second one also gets 8 seconds, so in the worst case a publish waits about 21 seconds. On zuidwestupdate.nl it took about 2 seconds.
+The answer gets 8 seconds. When the first answer is not used, the second one also gets 8 seconds, so in the worst case a publish waits about 16 seconds.
 
 When the provider gives an error or no answer in time, the post keeps the title slug. The error goes to the PHP error log and shows in Tools → Site Health until the provider answers again. Site Health does not call the provider itself, so a broken key only shows there after a post is published or scheduled.
 
@@ -34,7 +34,7 @@ When the provider gives an error or no answer in time, the post keeps the title 
 
 - WordPress 7.2 or higher
 - PHP 8.4 or higher
-- An AI provider for text under Settings → Connectors, for example the OpenAI provider plugin with a key
+- The OpenAI provider plugin 1.3.0 or higher, with a key under Settings → Connectors
 
 ## Installation
 

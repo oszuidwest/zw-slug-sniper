@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace ZWSlugSniper\Tests\Integration;
 
+use WordPress\AiClient\AiClient;
+use WordPress\AiClient\Providers\ProviderRegistry;
 use ZWSlugSniper\Health;
 
 final class ShortenerTest extends OpenAiTestCase
@@ -118,52 +120,57 @@ final class ShortenerTest extends OpenAiTestCase
     }
 
     /**
-     * @return array<string, array{string|array<string, mixed>|\WP_Error|\Throwable|null, string}>
+     * @return array<string, array{string|array<string, mixed>|\WP_Error, string}>
      */
     public static function failures(): array
     {
-        // Reply of the Responses API (null: the provider lists no models), pattern for the recorded failure.
+        // Reply of the Responses API, pattern for the recorded failure.
         return [
             'API error'        => [self::json(401, ['error' => ['message' => 'The project you are requesting has been archived', 'type' => 'invalid_request_error']]), '/has been archived/'],
             'timeout'          => [new \WP_Error('http_request_failed', 'cURL error 28: Operation timed out'), '/cURL error 28: Operation timed out/'],
             'malformed answer' => [self::json(200, ['output' => []]), '/./'],
-            'PHP error'        => [new \Error('kapot'), '/^kapot$/'],
             'no usable slug'   => ['  "---"  ', '/^Het AI-model gaf geen bruikbare slug\.$/'],
-            'no text model'    => [null, '/No models found/'],
         ];
     }
 
     /**
      * @dataProvider failures
      */
-    public function test_failure_keeps_the_title_slug_and_is_recorded(string|array|\WP_Error|\Throwable|null $reply, string $pattern): void
+    public function test_failure_keeps_the_title_slug_and_is_recorded(string|array|\WP_Error $reply, string $pattern): void
     {
-        $reply === null ? $this->models = [] : $this->answers($reply);
+        $this->answers($reply);
         $post = $this->publish();
 
         $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $post->post_name);
         $this->assertMatchesRegularExpression($pattern, get_option(Health::OPTION)['message']);
     }
 
-    public function test_request_uses_the_preferred_model_and_a_short_timeout(): void
+    public function test_missing_openai_provider_keeps_the_title_slug_and_is_recorded(): void
+    {
+        $registry = new \ReflectionProperty(AiClient::class, 'defaultRegistry');
+        $openAi   = $registry->getValue();
+        $registry->setValue(null, new ProviderRegistry());
+        try {
+            $post = $this->publish();
+        } finally {
+            $registry->setValue(null, $openAi);
+        }
+
+        $this->assertSame('brand-verwoest-garage-aan-de-kerkstraat-in-putte-niemand-gewond', $post->post_name);
+        $this->assertMatchesRegularExpression('/Provider not registered: openai/', get_option(Health::OPTION)['message']);
+    }
+
+    public function test_request_names_the_model_and_has_a_short_timeout(): void
     {
         $this->publish();
-        $body = $this->requests[0]['body'];
+        $this->assertSame(['https://api.openai.com/v1/responses'], $this->openAiUrls);
 
+        $body = $this->requests[0]['body'];
         $this->assertSame('gpt-5.4-mini', $body['model']);
         $this->assertStringContainsString('eindredacteur', $body['instructions']);
         $this->assertSame(300, $body['max_output_tokens']);
         $this->assertEquals(8, $this->requests[0]['args']['timeout']);
         $this->assertStringContainsString('nooit meer dan 50', $this->prompt());
-    }
-
-    public function test_falls_back_to_another_text_model_without_the_preferred_one(): void
-    {
-        $this->models = ['gpt-4.1'];
-        $post         = $this->publish();
-
-        $this->assertSame('brand-verwoest-garage-putte', $post->post_name);
-        $this->assertSame('gpt-4.1', $this->requests[0]['body']['model']);
     }
 
     public function test_nothing_happens_when_ai_is_switched_off(): void
